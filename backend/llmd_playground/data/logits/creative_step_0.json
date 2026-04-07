@@ -1,0 +1,30 @@
+{
+  "id": "creative_step_0",
+  "model": "Qwen/Qwen2.5-7B-Instruct",
+  "prompt": "Once upon a time in a land far away",
+  "context_tokens": [],
+  "previous_output_tokens": [],
+  "vocab_size": 151936,
+  "tokens": [
+    {"id": 11, "text": ",", "logit": 7.5},
+    {"id": 1052, "text": " there", "logit": 6.9},
+    {"id": 264, "text": " a", "logit": 4.2},
+    {"id": 1685, "text": " lived", "logit": 3.8},
+    {"id": 505, "text": " from", "logit": 3.1},
+    {"id": 279, "text": " the", "logit": 2.7},
+    {"id": 3524, "text": " stood", "logit": 2.3},
+    {"id": 572, "text": " was", "logit": 2.0},
+    {"id": 7098, "text": " nestled", "logit": 1.6},
+    {"id": 5765, "text": " lay", "logit": 1.2},
+    {"id": 2322, "text": " beyond", "logit": 0.8},
+    {"id": 1052, "text": " where", "logit": 0.5},
+    {"id": 4756, "text": " deep", "logit": 0.1},
+    {"id": 1891, "text": " hidden", "logit": -0.3},
+    {"id": 1047, "text": " an", "logit": -0.7},
+    {"id": 13, "text": ".", "logit": -1.1},
+    {"id": 2416, "text": " called", "logit": -1.5},
+    {"id": 1722, "text": " known", "logit": -1.9},
+    {"id": 8900, "text": " beneath", "logit": -2.3},
+    {"id": 3344, "text": " surrounded", "logit": -2.7}
+  ]
+}

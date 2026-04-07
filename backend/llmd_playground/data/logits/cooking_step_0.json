@@ -1,0 +1,30 @@
+{
+  "id": "cooking_step_0",
+  "model": "Qwen/Qwen2.5-7B-Instruct",
+  "prompt": "Could you please explain to me the exact steps to create a chocolate cake",
+  "context_tokens": [],
+  "previous_output_tokens": [],
+  "vocab_size": 151936,
+  "tokens": [
+    {"id": 30, "text": "?", "logit": 7.1},
+    {"id": 505, "text": " from", "logit": 5.8},
+    {"id": 13, "text": ".", "logit": 4.2},
+    {"id": 1701, "text": " without", "logit": 3.5},
+    {"id": 2324, "text": " with", "logit": 3.1},
+    {"id": 949, "text": " at", "logit": 2.6},
+    {"id": 5765, "text": " using", "logit": 2.2},
+    {"id": 430, "text": " that", "logit": 1.8},
+    {"id": 279, "text": " the", "logit": 1.4},
+    {"id": 1568, "text": " recipe", "logit": 1.0},
+    {"id": 320, "text": " in", "logit": 0.6},
+    {"id": 264, "text": " a", "logit": 0.2},
+    {"id": 5765, "text": " Sure", "logit": -0.2},
+    {"id": 2266, "text": " Here", "logit": -0.6},
+    {"id": 1221, "text": " which", "logit": -1.0},
+    {"id": 3513, "text": " based", "logit": -1.4},
+    {"id": 471, "text": " of", "logit": -1.8},
+    {"id": 323, "text": " and", "logit": -2.2},
+    {"id": 1303, "text": " also", "logit": -2.6},
+    {"id": 7290, "text": " just", "logit": -3.0}
+  ]
+}

@@ -1,0 +1,76 @@
+{{- if .Values.vllm.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "playground.fullname" . }}-vllm
+  labels:
+    {{- include "playground.labels" . | nindent 4 }}
+    app.kubernetes.io/component: vllm
+spec:
+  replicas: {{ .Values.vllm.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: llmd-playground
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: vllm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: llmd-playground
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: vllm
+    spec:
+      containers:
+        - name: vllm
+          image: {{ .Values.vllm.image }}
+          args:
+            - --model
+            - {{ .Values.vllm.model }}
+            - --max-model-len
+            - {{ .Values.vllm.maxModelLen | quote }}
+            - --quantization
+            - {{ .Values.vllm.quantization }}
+            - --attention-backend
+            - {{ .Values.vllm.attentionBackend }}
+            - --port
+            - {{ .Values.vllm.port | quote }}
+          ports:
+            - containerPort: {{ .Values.vllm.port }}
+              name: http
+              protocol: TCP
+          resources:
+            requests:
+              memory: {{ .Values.vllm.resources.requests.memory }}
+              cpu: {{ .Values.vllm.resources.requests.cpu }}
+              {{ .Values.vllm.gpu.resourceName }}: {{ .Values.vllm.gpu.count }}
+            limits:
+              memory: {{ .Values.vllm.resources.limits.memory }}
+              {{ .Values.vllm.gpu.resourceName }}: {{ .Values.vllm.gpu.count }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          env:
+            - name: HF_HOME
+              value: /tmp/hf-cache
+          volumeMounts:
+            - name: hf-cache
+              mountPath: /tmp/hf-cache
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: hf-cache
+          emptyDir: {}
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 4Gi
+{{- end }}

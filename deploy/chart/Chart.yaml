@@ -1,0 +1,6 @@
+apiVersion: v2
+name: llmd-playground
+description: Interactive visualization for LLM inference (vLLM + llm-d)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

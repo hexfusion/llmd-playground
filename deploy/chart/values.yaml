@@ -1,0 +1,59 @@
+# vLLM model server
+vllm:
+  enabled: true
+  image: vllm/vllm-openai:v0.16.0
+  model: Qwen/Qwen2.5-7B-Instruct-AWQ
+  maxModelLen: 2048
+  attentionBackend: FLASHINFER
+  quantization: awq
+  gpu:
+    count: 1
+    # Set to nvidia.com/gpu for NVIDIA device plugin
+    # Set to amd.com/gpu for ROCm
+    resourceName: nvidia.com/gpu
+  resources:
+    requests:
+      memory: 16Gi
+      cpu: "4"
+    limits:
+      memory: 24Gi
+  port: 8000
+  replicas: 1
+
+# Playground backend (FastAPI)
+backend:
+  image: ghcr.io/hexfusion/llmd-playground-backend:latest
+  replicas: 1
+  port: 8000
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: 250m
+    limits:
+      memory: 1Gi
+  # vLLM URL for live inference (auto-configured from vllm service)
+  vllmUrl: ""
+
+# Playground frontend (nginx serving static build)
+frontend:
+  image: ghcr.io/hexfusion/llmd-playground-frontend:latest
+  replicas: 1
+  port: 80
+  resources:
+    requests:
+      memory: 64Mi
+      cpu: 50m
+    limits:
+      memory: 128Mi
+
+# Ingress / Route
+ingress:
+  enabled: false
+  host: playground.example.com
+  className: ""
+  annotations: {}
+
+# OpenShift Route (alternative to ingress)
+route:
+  enabled: false
+  host: ""

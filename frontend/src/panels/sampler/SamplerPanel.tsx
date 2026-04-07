@@ -1,9 +1,9 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { ProbabilityChart } from './ProbabilityChart';
 import { SamplingSliders } from './SamplingSliders';
-import { computeSamplingPipeline } from './samplerMath';
-import { listSnapshots, sample } from '../../shared/api/sampler';
-import type { SamplingParams, SnapshotInfo, LogitToken, SamplingStage, TokenProbability } from '../../shared/types/sampler';
+import { usePromptStore } from '../../shared/stores/promptStore';
+import { apiPost } from '../../shared/api/client';
+import type { SamplingParams, SamplingStage, SamplingResponse } from '../../shared/types/sampler';
 
 const DEFAULT_PARAMS: SamplingParams = {
   temperature: 1.0,
@@ -20,126 +20,140 @@ const STAGE_LABELS: Record<string, string> = {
   top_p: 'Final (After Top-p)',
 };
 
+/**
+ * SamplerPanel calls the backend for ALL sampling computation.
+ * No client-side math -- Python is the single source of truth.
+ *
+ * Flow:
+ *   1. Prompt changes -> POST /api/inference/sample (prompt + params)
+ *   2. Backend tokenizes, gets logits from vLLM (or uses snapshot), runs sampling pipeline
+ *   3. Returns all stages + selected token
+ *   4. Frontend just renders the result
+ */
 export function SamplerPanel() {
-  const [snapshots, setSnapshots] = useState<SnapshotInfo[]>([]);
-  const [selectedSnapshotId, setSelectedSnapshotId] = useState<string>('');
-  const [snapshotTokens, setSnapshotTokens] = useState<LogitToken[]>([]);
-  const [previousTokenIds, setPreviousTokenIds] = useState<number[]>([]);
-  const [prompt, setPrompt] = useState('');
+  const { text, chatTemplate, templatedText } = usePromptStore();
+
+  const [result, setResult] = useState<SamplingResponse | null>(null);
   const [params, setParams] = useState<SamplingParams>(DEFAULT_PARAMS);
   const [activeStage, setActiveStage] = useState('top_p');
-  const [selectedToken, setSelectedToken] = useState<TokenProbability | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [source, setSource] = useState<'live' | 'snapshot' | 'none'>('none');
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load snapshot list on mount
-  useEffect(() => {
-    listSnapshots()
-      .then((snaps) => {
-        setSnapshots(snaps);
-        if (snaps.length > 0) {
-          setSelectedSnapshotId(snaps[0].id);
+  // Fetch sampling result from backend
+  const fetchSampling = useCallback(
+    async (promptText: string, samplingParams: SamplingParams) => {
+      if (!promptText.trim()) {
+        setResult(null);
+        setSource('none');
+        return;
+      }
+
+      setLoading(true);
+      try {
+        // Single endpoint handles both live and snapshot modes
+        const response = await apiPost<SamplingResponse & { source: string }>(
+          '/inference/sample',
+          { prompt: promptText, params: samplingParams },
+        );
+        setResult(response);
+        setSource(response.source === 'live' ? 'live' : 'snapshot');
+      } catch {
+        // Fallback to snapshot-based sampling
+        try {
+          const response = await apiPost<SamplingResponse>('/sample', {
+            snapshot_id: 'geography_step_0',
+            params: samplingParams,
+          });
+          setResult(response);
+          setSource('snapshot');
+        } catch {
+          setSource('none');
         }
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
-  // Load snapshot data when selection changes
+  // Re-fetch when prompt or params change
   useEffect(() => {
-    if (!selectedSnapshotId) return;
-    setLoading(true);
-    sample(selectedSnapshotId, DEFAULT_PARAMS)
-      .then((result) => {
-        // Extract raw tokens from the backend response
-        const rawStage = result.stages.find((s) => s.name === 'raw');
-        if (rawStage) {
-          setSnapshotTokens(
-            rawStage.tokens.map((t) => ({ id: t.id, text: t.text, logit: t.logit })),
-          );
-        }
-        setPrompt(result.prompt);
-        setPreviousTokenIds([]);
-        setSelectedToken(null);
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, [selectedSnapshotId]);
+    const promptText = chatTemplate && templatedText ? templatedText : text;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => fetchSampling(promptText, params), 500);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [text, chatTemplate, templatedText, params, fetchSampling]);
 
-  // Client-side computation -- instant on slider change
-  const pipeline = useMemo(() => {
-    if (snapshotTokens.length === 0) return null;
-    return computeSamplingPipeline(snapshotTokens, params, previousTokenIds);
-  }, [snapshotTokens, params, previousTokenIds]);
+  const currentStage: SamplingStage | null =
+    result?.stages.find((s) => s.name === activeStage) ??
+    result?.stages[result.stages.length - 1] ??
+    null;
 
-  const currentStage: SamplingStage | null = useMemo(() => {
-    if (!pipeline) return null;
-    return pipeline.stages.find((s) => s.name === activeStage) ?? pipeline.stages[pipeline.stages.length - 1];
-  }, [pipeline, activeStage]);
-
-  const handleSample = () => {
-    if (!pipeline) return;
-    // Re-compute to get a fresh random sample
-    const result = computeSamplingPipeline(snapshotTokens, params, previousTokenIds);
-    setSelectedToken(result.selectedToken);
+  const handleResample = () => {
+    const promptText = chatTemplate && templatedText ? templatedText : text;
+    fetchSampling(promptText, params);
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-full text-slate-500">
-        Loading snapshots...
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-4 h-full">
+    <div className="flex flex-col gap-2 h-full">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-white">Sampling</h2>
-        <select
-          value={selectedSnapshotId}
-          onChange={(e) => setSelectedSnapshotId(e.target.value)}
-          className="bg-slate-700 text-sm text-slate-200 rounded px-2 py-1 border border-slate-600 max-w-[240px] truncate"
-        >
-          {snapshots.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.prompt}
-            </option>
-          ))}
-        </select>
+        <h2 className="text-sm font-semibold text-white">Sampling</h2>
+        <div className="flex items-center gap-2">
+          {source === 'live' && (
+            <span className="text-[10px] bg-green-900/50 text-green-300 px-1.5 py-0.5 rounded">
+              Live vLLM
+            </span>
+          )}
+          {source === 'snapshot' && (
+            <span className="text-[10px] bg-amber-900/50 text-amber-300 px-1.5 py-0.5 rounded">
+              Cached
+            </span>
+          )}
+          {loading && (
+            <span className="text-[10px] text-slate-500">Loading...</span>
+          )}
+        </div>
       </div>
 
-      {prompt && (
-        <div className="text-xs text-slate-500">
-          Prompt: <span className="text-slate-300 font-mono">{prompt}</span>
+      {result?.prompt && (
+        <div className="text-[10px] text-slate-500 truncate">
+          Next token after: <span className="text-slate-400 font-mono">...{result.prompt.slice(-50)}</span>
         </div>
       )}
 
       {/* Stage tabs */}
-      <div className="flex gap-1 flex-wrap">
-        {pipeline?.stages.map((stage) => (
-          <button
-            key={stage.name}
-            onClick={() => setActiveStage(stage.name)}
-            className={`
-              px-2 py-1 text-xs rounded transition-colors
-              ${activeStage === stage.name
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-700/50 text-slate-400 hover:text-slate-200'
-              }
-            `}
-          >
-            {STAGE_LABELS[stage.name] ?? stage.name}
-          </button>
-        ))}
-      </div>
+      {result && (
+        <div className="flex gap-1 flex-wrap">
+          {result.stages.map((stage) => (
+            <button
+              key={stage.name}
+              onClick={() => setActiveStage(stage.name)}
+              className={`
+                px-2 py-0.5 text-[10px] rounded transition-colors
+                ${activeStage === stage.name
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-700/50 text-slate-400 hover:text-slate-200'
+                }
+              `}
+            >
+              {STAGE_LABELS[stage.name] ?? stage.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Probability chart */}
       <div className="flex-1 min-h-0 overflow-y-auto">
-        {currentStage && (
+        {currentStage ? (
           <ProbabilityChart
             tokens={currentStage.tokens}
-            selectedTokenId={selectedToken?.id}
+            selectedTokenId={result?.selected_token?.id}
           />
+        ) : (
+          <div className="text-slate-500 text-xs italic py-4 text-center">
+            {loading ? 'Getting predictions...' : 'Type a prompt to see predictions'}
+          </div>
         )}
       </div>
 
@@ -149,17 +163,18 @@ export function SamplerPanel() {
       {/* Sample button + result */}
       <div className="flex items-center gap-3">
         <button
-          onClick={handleSample}
-          className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-sm rounded-lg transition-colors font-medium"
+          onClick={handleResample}
+          disabled={!text.trim()}
+          className="px-3 py-1 bg-blue-600 hover:bg-blue-500 disabled:opacity-30 text-white text-xs rounded-lg transition-colors font-medium"
         >
           Sample
         </button>
-        {selectedToken && (
-          <div className="text-sm">
-            <span className="text-slate-400">Selected: </span>
-            <span className="text-amber-400 font-mono font-semibold">{selectedToken.text}</span>
-            <span className="text-slate-500 ml-2">
-              ({(selectedToken.probability * 100).toFixed(1)}%)
+        {result?.selected_token && (
+          <div className="text-xs">
+            <span className="text-slate-400">Next: </span>
+            <span className="text-amber-400 font-mono font-semibold">{result.selected_token.text}</span>
+            <span className="text-slate-500 ml-1">
+              ({(result.selected_token.probability * 100).toFixed(1)}%)
             </span>
           </div>
         )}

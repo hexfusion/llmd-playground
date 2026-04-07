@@ -84,3 +84,62 @@ class SamplingResponse(BaseModel):
     stages: list[SamplingStage]
     selected_token: TokenProbability
     random_value: float
+
+
+# --- KV Cache ---
+
+
+class BlockStatus(BaseModel):
+    physical_id: int
+    request_id: str | None = None
+    status: str  # "used", "free", "cached"
+    logical_id: int | None = None
+    block_hash: str | None = None
+    ref_count: int = 0
+
+
+class BlockTable(BaseModel):
+    request_id: str
+    prompt: str
+    logical_blocks: list[int]  # logical block indices
+    physical_blocks: list[int]  # corresponding physical block indices
+    tokens_generated: int = 0
+    phase: str = "prefill"  # "prefill", "decode", "finished"
+
+
+class PrefixCacheEntry(BaseModel):
+    block_hash: str
+    physical_block: int
+    ref_count: int
+
+
+class KVCacheStats(BaseModel):
+    total_blocks: int
+    used_blocks: int
+    cached_blocks: int
+    free_blocks: int
+    cache_hit_rate: float
+    gpu_memory_total_mb: float
+    gpu_memory_kvcache_mb: float
+    block_size_tokens: int
+    block_size_bytes: int
+    num_kv_heads: int
+    head_dim: int
+    num_layers: int
+
+
+class KVCacheIteration(BaseModel):
+    iteration: int
+    timestamp_ms: float
+    blocks: list[BlockStatus]
+    block_tables: list[BlockTable]
+    prefix_cache: list[PrefixCacheEntry]
+    stats: KVCacheStats
+    events: list[str] = []  # human-readable event log for this iteration
+
+
+class KVCacheScenario(BaseModel):
+    id: str
+    description: str
+    model: str
+    iterations: list[KVCacheIteration]

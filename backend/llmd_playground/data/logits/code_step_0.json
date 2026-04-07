@@ -1,0 +1,30 @@
+{
+  "id": "code_step_0",
+  "model": "Qwen/Qwen2.5-7B-Instruct",
+  "prompt": "Write a Python function to sort a list",
+  "context_tokens": [],
+  "previous_output_tokens": [],
+  "vocab_size": 151936,
+  "tokens": [
+    {"id": 755, "text": ":", "logit": 6.8},
+    {"id": 1723, "text": "\n", "logit": 6.2},
+    {"id": 1568, "text": " using", "logit": 4.9},
+    {"id": 13, "text": ".", "logit": 4.1},
+    {"id": 430, "text": " that", "logit": 3.8},
+    {"id": 1495, "text": " called", "logit": 3.4},
+    {"id": 3290, "text": " def", "logit": 3.1},
+    {"id": 9066, "text": " ```", "logit": 2.8},
+    {"id": 2266, "text": " Here", "logit": 2.5},
+    {"id": 5765, "text": " Sure", "logit": 2.2},
+    {"id": 320, "text": " in", "logit": 1.9},
+    {"id": 2324, "text": " with", "logit": 1.6},
+    {"id": 471, "text": " of", "logit": 1.2},
+    {"id": 279, "text": " the", "logit": 0.8},
+    {"id": 1701, "text": " without", "logit": 0.5},
+    {"id": 1221, "text": " which", "logit": 0.2},
+    {"id": 3513, "text": " based", "logit": -0.1},
+    {"id": 1555, "text": " below", "logit": -0.5},
+    {"id": 4145, "text": " named", "logit": -0.9},
+    {"id": 2614, "text": " given", "logit": -1.3}
+  ]
+}

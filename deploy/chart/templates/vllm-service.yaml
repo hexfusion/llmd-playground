@@ -1,0 +1,20 @@
+{{- if .Values.vllm.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "playground.fullname" . }}-vllm
+  labels:
+    {{- include "playground.labels" . | nindent 4 }}
+    app.kubernetes.io/component: vllm
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.vllm.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/name: llmd-playground
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: vllm
+{{- end }}

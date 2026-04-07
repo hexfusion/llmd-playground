@@ -3,9 +3,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from llmd_playground.routers import sampler, tokenizer
+from llmd_playground.routers import inference, kvcache, sampler, tokenizer
+from llmd_playground.services.kvcache_service import KVCacheService
 from llmd_playground.services.sampler_service import SamplerService
 from llmd_playground.services.tokenizer_service import TokenizerService
+from llmd_playground.vllm_integration.engine import PlaygroundEngine
 
 
 @asynccontextmanager
@@ -19,8 +21,17 @@ async def lifespan(app: FastAPI):
     sampler_service.load_snapshots()
     app.state.sampler_service = sampler_service
 
+    kvcache_service = KVCacheService()
+    kvcache_service.load_scenarios()
+    app.state.kvcache_service = kvcache_service
+
+    engine = PlaygroundEngine()
+    await engine.initialize()
+    app.state.engine = engine
+
     yield
-    # Shutdown (nothing to clean up)
+    # Shutdown
+    await engine.shutdown()
 
 
 app = FastAPI(
@@ -41,6 +52,8 @@ app.add_middleware(
 
 app.include_router(tokenizer.router)
 app.include_router(sampler.router)
+app.include_router(kvcache.router)
+app.include_router(inference.router)
 
 
 @app.get("/api/health")

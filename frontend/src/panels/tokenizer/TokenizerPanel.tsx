@@ -1,16 +1,16 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import { TokenDisplay } from './TokenDisplay';
 import { tokenize, listTokenizers } from '../../shared/api/tokenizer';
-import type { TokenInfo, TokenizerInfo } from '../../shared/types/tokenizer';
+import { usePromptStore } from '../../shared/stores/promptStore';
+import { useState } from 'react';
+import type { TokenizerInfo } from '../../shared/types/tokenizer';
 
 export function TokenizerPanel() {
-  const [text, setText] = useState('Hello, how are you doing today?');
-  const [model, setModel] = useState('Qwen/Qwen2.5-7B-Instruct');
-  const [tokens, setTokens] = useState<TokenInfo[]>([]);
+  const { text, model, chatTemplate, tokens, tokenCount, templatedText } = usePromptStore();
+  const { setText, setModel, setChatTemplate, setTokens } = usePromptStore();
+
   const [models, setModels] = useState<TokenizerInfo[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showTemplate, setShowTemplate] = useState(false);
-  const [templatedText, setTemplatedText] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -20,8 +20,7 @@ export function TokenizerPanel() {
   const doTokenize = useCallback(
     async (inputText: string, inputModel: string, applyTemplate: boolean) => {
       if (!inputText.trim()) {
-        setTokens([]);
-        setTemplatedText(null);
+        setTokens([], null);
         return;
       }
       setLoading(true);
@@ -31,35 +30,35 @@ export function TokenizerPanel() {
           model: inputModel,
           apply_chat_template: applyTemplate,
         });
-        setTokens(result.tokens);
-        setTemplatedText(result.templated_text);
+        setTokens(result.tokens, result.templated_text);
       } catch (err) {
         console.error('Tokenization failed:', err);
       } finally {
         setLoading(false);
       }
     },
-    [],
+    [setTokens],
   );
 
+  // Re-tokenize when inputs change
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      doTokenize(text, model, showTemplate);
+      doTokenize(text, model, chatTemplate);
     }, 300);
-    return () => clearTimeout(debounceRef.current);
-  }, [text, model, showTemplate, doTokenize]);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [text, model, chatTemplate, doTokenize]);
 
   return (
-    <div className="flex flex-col gap-4 h-full">
+    <div className="flex flex-col gap-2 h-full">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-white">Tokenizer</h2>
+        <h2 className="text-sm font-semibold text-white">Tokenizer</h2>
         <div className="flex items-center gap-3">
           {models.length > 1 && (
             <select
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              className="bg-slate-700 text-sm text-slate-200 rounded px-2 py-1 border border-slate-600"
+              className="bg-slate-700 text-xs text-slate-200 rounded px-2 py-0.5 border border-slate-600"
             >
               {models.map((m) => (
                 <option key={m.model_id} value={m.model_id}>
@@ -71,8 +70,8 @@ export function TokenizerPanel() {
           <label className="flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer">
             <input
               type="checkbox"
-              checked={showTemplate}
-              onChange={(e) => setShowTemplate(e.target.checked)}
+              checked={chatTemplate}
+              onChange={(e) => setChatTemplate(e.target.checked)}
               className="rounded bg-slate-700 border-slate-600"
             />
             Chat template
@@ -84,27 +83,35 @@ export function TokenizerPanel() {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Type text to tokenize..."
-        rows={3}
+        rows={2}
         className="w-full bg-slate-800 text-slate-200 rounded-lg px-3 py-2 border border-slate-700 focus:border-blue-500 focus:outline-none resize-none font-mono text-sm"
       />
-
-      {showTemplate && templatedText && (
-        <div className="bg-slate-800/50 rounded-lg px-3 py-2 border border-slate-700/50">
-          <div className="text-xs text-slate-500 mb-1">Chat template applied:</div>
-          <pre className="text-xs text-slate-400 whitespace-pre-wrap font-mono overflow-x-auto">
-            {templatedText}
-          </pre>
-        </div>
-      )}
 
       <div className="flex-1 min-h-0 overflow-y-auto">
         <TokenDisplay tokens={tokens} />
       </div>
 
       <div className="flex items-center justify-between text-xs text-slate-500">
-        <span>{tokens.length} tokens</span>
+        <div className="flex gap-3">
+          <span>{tokenCount} tokens</span>
+          <span className="text-slate-600">|</span>
+          <span>
+            {Math.ceil(tokenCount / 16)} blocks
+            <span className="text-slate-600"> x 896 KB = </span>
+            <span className="text-slate-400">{(Math.ceil(tokenCount / 16) * 0.875).toFixed(1)} MB</span>
+          </span>
+        </div>
         <span>{loading ? 'Tokenizing...' : model.split('/').pop()}</span>
       </div>
+
+      {chatTemplate && templatedText && (
+        <details className="text-xs">
+          <summary className="text-slate-500 cursor-pointer hover:text-slate-400">Chat template applied</summary>
+          <pre className="mt-1 text-slate-400 whitespace-pre-wrap font-mono overflow-x-auto bg-slate-800/50 rounded px-2 py-1 border border-slate-700/50 max-h-24 overflow-y-auto">
+            {templatedText}
+          </pre>
+        </details>
+      )}
     </div>
   );
 }

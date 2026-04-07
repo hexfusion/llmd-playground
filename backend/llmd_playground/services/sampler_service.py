@@ -56,6 +56,24 @@ class SamplerService:
                 snapshot = LogitSnapshot(**data)
                 self._snapshots[snapshot.id] = snapshot
 
+    def find_best_snapshot(self, prompt: str) -> str | None:
+        """Find the snapshot whose prompt best matches the input by keyword overlap."""
+        if not self._snapshots:
+            return None
+
+        prompt_words = set(prompt.lower().split())
+        best_id = None
+        best_score = -1
+
+        for snapshot in self._snapshots.values():
+            snapshot_words = set(snapshot.prompt.lower().split())
+            overlap = len(prompt_words & snapshot_words)
+            if overlap > best_score:
+                best_score = overlap
+                best_id = snapshot.id
+
+        return best_id
+
     def list_snapshots(self) -> list[dict]:
         return [
             {"id": s.id, "prompt": s.prompt, "model": s.model, "token_count": len(s.tokens)}

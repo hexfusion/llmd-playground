@@ -1,0 +1,27 @@
+# Values for dagobah.hexfusion.local OCP cluster
+# Worker4: Tesla T4 (15GB, sm_75, Turing)
+
+vllm:
+  image: vllm/vllm-openai:v0.16.0
+  model: Qwen/Qwen2.5-7B-Instruct-AWQ
+  maxModelLen: 1024
+  attentionBackend: FLASHINFER
+  quantization: awq
+  gpu:
+    count: 1
+    resourceName: nvidia.com/gpu
+  resources:
+    requests:
+      memory: 12Gi
+      cpu: "4"
+    limits:
+      memory: 16Gi
+
+backend:
+  image: quay.io/sbatsche/llmd-playground:backend-v0.1.0
+
+frontend:
+  image: quay.io/sbatsche/llmd-playground:frontend-v0.1.0
+
+route:
+  enabled: true
