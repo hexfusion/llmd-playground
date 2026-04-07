@@ -1,0 +1,30 @@
+{
+  "id": "geography_step_0",
+  "model": "Qwen/Qwen2.5-7B-Instruct",
+  "prompt": "The capital of France is",
+  "context_tokens": [785, 6864, 315, 9822, 374],
+  "previous_output_tokens": [],
+  "vocab_size": 151936,
+  "tokens": [
+    {"id": 12366, "text": " Paris", "logit": 8.2},
+    {"id": 7596, "text": " London", "logit": 5.1},
+    {"id": 13841, "text": " Berlin", "logit": 4.8},
+    {"id": 9632, "text": " Rome", "logit": 4.5},
+    {"id": 18293, "text": " Madrid", "logit": 3.9},
+    {"id": 25841, "text": " Lyon", "logit": 3.4},
+    {"id": 41392, "text": " Marseille", "logit": 3.1},
+    {"id": 8421, "text": " Tokyo", "logit": 2.8},
+    {"id": 17923, "text": " Brussels", "logit": 2.5},
+    {"id": 31204, "text": " Vienna", "logit": 2.3},
+    {"id": 6251, "text": " the", "logit": 2.1},
+    {"id": 264, "text": " a", "logit": 1.9},
+    {"id": 539, "text": " not", "logit": 1.5},
+    {"id": 1401, "text": " known", "logit": 1.2},
+    {"id": 3967, "text": " located", "logit": 0.9},
+    {"id": 8965, "text": " called", "logit": 0.6},
+    {"id": 2500, "text": " one", "logit": 0.3},
+    {"id": 4495, "text": " actually", "logit": 0.0},
+    {"id": 1303, "text": " also", "logit": -0.3},
+    {"id": 7290, "text": " probably", "logit": -0.6}
+  ]
+}
