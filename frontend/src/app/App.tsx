@@ -1,6 +1,8 @@
 import { TokenizerPanel } from '../panels/tokenizer/TokenizerPanel';
 import { SamplerPanel } from '../panels/sampler/SamplerPanel';
 import { KVCachePanel } from '../panels/kvcache/KVCachePanel';
+import { usePromptStore } from '../shared/stores/promptStore';
+import { BLOCK_SIZE } from '../shared/colors';
 
 /**
  * Dashboard layout. All panels read from the shared promptStore.
@@ -14,12 +16,15 @@ import { KVCachePanel } from '../panels/kvcache/KVCachePanel';
  * One prompt, three views. No prop drilling.
  */
 export function App() {
+  const tokenCount = usePromptStore((s) => s.tokenCount);
+  const numBlocks = Math.ceil(Math.max(tokenCount, 0) / BLOCK_SIZE);
+
   return (
     <div className="min-h-screen bg-slate-900 text-slate-200">
       <header className="border-b border-slate-800 px-4 py-2 flex items-center justify-between">
         <h1 className="text-lg font-bold text-white">llmd-playground</h1>
-        <div className="text-xs text-slate-600">
-          See inside LLM inference
+        <div className="text-xs text-slate-500 font-mono">
+          {tokenCount} tokens | {numBlocks} blocks | {(numBlocks * 0.875).toFixed(1)} MB KV cache
         </div>
       </header>
 

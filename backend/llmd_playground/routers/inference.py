@@ -68,7 +68,7 @@ async def infer_sample(body: InferSampleRequest, request: Request):
     # Try real inference (offline or server mode)
     if engine.mode != "mock":
         try:
-            result = await engine.get_logits(body.prompt, top_n=100)
+            result = await engine.get_logits(body.prompt, top_n=20)
             if result.tokens:
                 # Build temporary snapshot from live logits and run pipeline
                 live_snapshot = LogitSnapshot(

@@ -80,7 +80,8 @@ class PlaygroundEngine:
             try:
                 import httpx
                 self._client = httpx.AsyncClient(
-                    base_url=self._vllm_url, timeout=30.0
+                    base_url=self._vllm_url,
+                    timeout=30.0,
                 )
                 resp = await self._client.get("/health")
                 if resp.status_code == 200:
@@ -124,7 +125,7 @@ class PlaygroundEngine:
         self._mode = "offline"
         logger.info("Engine mode: OFFLINE (model loaded on GPU)")
 
-    async def get_logits(self, prompt: str, top_n: int = 100) -> LogitResult:
+    async def get_logits(self, prompt: str, top_n: int = 20) -> LogitResult:
         """
         Run one forward pass and return the top-N logits for the next token.
 

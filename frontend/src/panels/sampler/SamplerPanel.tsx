@@ -57,7 +57,7 @@ export function SamplerPanel() {
           { prompt: promptText, params: samplingParams },
         );
         setResult(response);
-        setSource(response.source === 'live' ? 'live' : 'snapshot');
+        setSource(response.source === 'snapshot' ? 'snapshot' : 'live');
       } catch {
         // Fallback to snapshot-based sampling
         try {
@@ -116,9 +116,18 @@ export function SamplerPanel() {
         </div>
       </div>
 
-      {result?.prompt && (
-        <div className="text-[10px] text-slate-500 truncate">
-          Next token after: <span className="text-slate-400 font-mono">...{result.prompt.slice(-50)}</span>
+      {result && (
+        <div className="text-[10px] text-slate-500">
+          {source === 'snapshot' ? (
+            <span>
+              No GPU -- showing cached predictions for: <span className="text-amber-300 font-mono">"{result.prompt}"</span>
+              <span className="text-slate-600 ml-1">(deploy with GPU for live predictions on your prompt)</span>
+            </span>
+          ) : (
+            <span>
+              Next token after: <span className="text-slate-400 font-mono">...{text.slice(-50)}</span>
+            </span>
+          )}
         </div>
       )}
 

@@ -34,6 +34,9 @@ spec:
             - {{ .Values.vllm.attentionBackend }}
             - --port
             - {{ .Values.vllm.port | quote }}
+            - --enforce-eager
+            - --gpu-memory-utilization
+            - "0.85"
           ports:
             - containerPort: {{ .Values.vllm.port }}
               name: http
@@ -46,21 +49,27 @@ spec:
             limits:
               memory: {{ .Values.vllm.resources.limits.memory }}
               {{ .Values.vllm.gpu.resourceName }}: {{ .Values.vllm.gpu.count }}
-          readinessProbe:
+          startupProbe:
             httpGet:
               path: /health
               port: http
             initialDelaySeconds: 30
             periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /health
               port: http
-            initialDelaySeconds: 60
+            initialDelaySeconds: 300
             periodSeconds: 30
           env:
-            - name: HF_HOME
-              value: /tmp/hf-cache
+            - name: HOME
+              value: /tmp
           volumeMounts:
             - name: hf-cache
               mountPath: /tmp/hf-cache

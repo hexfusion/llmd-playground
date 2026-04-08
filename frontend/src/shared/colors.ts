@@ -49,40 +49,73 @@ export interface TokenShade {
   border: string;
 }
 
-// Two shades per block color: lighter (even tokens) and darker (odd tokens)
-const BLOCK_TOKEN_SHADES: [TokenShade, TokenShade][] = [
+// Four shades per block color for clear visual distinction between tokens.
+// Cycles: lightest -> medium-light -> medium-dark -> darkest
+const BLOCK_TOKEN_SHADES: TokenShade[][] = [
   // blue
-  [{ bg: 'bg-blue-400/25', border: 'border-blue-400/40' },
-   { bg: 'bg-blue-600/30', border: 'border-blue-500/50' }],
+  [
+    { bg: 'bg-blue-300/20', border: 'border-blue-300/40' },
+    { bg: 'bg-blue-400/30', border: 'border-blue-400/50' },
+    { bg: 'bg-blue-500/35', border: 'border-blue-500/55' },
+    { bg: 'bg-blue-600/40', border: 'border-blue-600/60' },
+  ],
   // emerald
-  [{ bg: 'bg-emerald-400/25', border: 'border-emerald-400/40' },
-   { bg: 'bg-emerald-600/30', border: 'border-emerald-500/50' }],
+  [
+    { bg: 'bg-emerald-300/20', border: 'border-emerald-300/40' },
+    { bg: 'bg-emerald-400/30', border: 'border-emerald-400/50' },
+    { bg: 'bg-emerald-500/35', border: 'border-emerald-500/55' },
+    { bg: 'bg-emerald-600/40', border: 'border-emerald-600/60' },
+  ],
   // amber
-  [{ bg: 'bg-amber-400/25', border: 'border-amber-400/40' },
-   { bg: 'bg-amber-600/30', border: 'border-amber-500/50' }],
+  [
+    { bg: 'bg-amber-300/20', border: 'border-amber-300/40' },
+    { bg: 'bg-amber-400/30', border: 'border-amber-400/50' },
+    { bg: 'bg-amber-500/35', border: 'border-amber-500/55' },
+    { bg: 'bg-amber-600/40', border: 'border-amber-600/60' },
+  ],
   // rose
-  [{ bg: 'bg-rose-400/25', border: 'border-rose-400/40' },
-   { bg: 'bg-rose-600/30', border: 'border-rose-500/50' }],
+  [
+    { bg: 'bg-rose-300/20', border: 'border-rose-300/40' },
+    { bg: 'bg-rose-400/30', border: 'border-rose-400/50' },
+    { bg: 'bg-rose-500/35', border: 'border-rose-500/55' },
+    { bg: 'bg-rose-600/40', border: 'border-rose-600/60' },
+  ],
   // violet
-  [{ bg: 'bg-violet-400/25', border: 'border-violet-400/40' },
-   { bg: 'bg-violet-600/30', border: 'border-violet-500/50' }],
+  [
+    { bg: 'bg-violet-300/20', border: 'border-violet-300/40' },
+    { bg: 'bg-violet-400/30', border: 'border-violet-400/50' },
+    { bg: 'bg-violet-500/35', border: 'border-violet-500/55' },
+    { bg: 'bg-violet-600/40', border: 'border-violet-600/60' },
+  ],
   // cyan
-  [{ bg: 'bg-cyan-400/25', border: 'border-cyan-400/40' },
-   { bg: 'bg-cyan-600/30', border: 'border-cyan-500/50' }],
+  [
+    { bg: 'bg-cyan-300/20', border: 'border-cyan-300/40' },
+    { bg: 'bg-cyan-400/30', border: 'border-cyan-400/50' },
+    { bg: 'bg-cyan-500/35', border: 'border-cyan-500/55' },
+    { bg: 'bg-cyan-600/40', border: 'border-cyan-600/60' },
+  ],
   // orange
-  [{ bg: 'bg-orange-400/25', border: 'border-orange-400/40' },
-   { bg: 'bg-orange-600/30', border: 'border-orange-500/50' }],
+  [
+    { bg: 'bg-orange-300/20', border: 'border-orange-300/40' },
+    { bg: 'bg-orange-400/30', border: 'border-orange-400/50' },
+    { bg: 'bg-orange-500/35', border: 'border-orange-500/55' },
+    { bg: 'bg-orange-600/40', border: 'border-orange-600/60' },
+  ],
   // teal
-  [{ bg: 'bg-teal-400/25', border: 'border-teal-400/40' },
-   { bg: 'bg-teal-600/30', border: 'border-teal-500/50' }],
+  [
+    { bg: 'bg-teal-300/20', border: 'border-teal-300/40' },
+    { bg: 'bg-teal-400/30', border: 'border-teal-400/50' },
+    { bg: 'bg-teal-500/35', border: 'border-teal-500/55' },
+    { bg: 'bg-teal-600/40', border: 'border-teal-600/60' },
+  ],
 ];
 
 /**
  * Get the token shade based on which block it belongs to and its
- * position within that block. Alternates light/dark within the
+ * position within that block. Cycles through 4 shades within the
  * block's color family.
  */
 export function getTokenShade(blockIndex: number, positionInBlock: number): TokenShade {
   const shades = BLOCK_TOKEN_SHADES[blockIndex % BLOCK_TOKEN_SHADES.length];
-  return shades[positionInBlock % 2];
+  return shades[positionInBlock % shades.length];
 }
